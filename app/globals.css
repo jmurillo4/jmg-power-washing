@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --color-ink: #0b1f3a;
+  --color-ink-deep: #071527;
+  --color-white: #ffffff;
+  --color-cyan: #2fb6e0;
+  --color-water: #145da0;
+  --color-concrete: #5b6472;
+  --color-mist: #eef3f7;
+  --color-signal: #c8102e;
+}
+
+@theme inline {
+  --color-ink: var(--color-ink);
+  --color-ink-deep: var(--color-ink-deep);
+  --color-cyan: var(--color-cyan);
+  --color-water: var(--color-water);
+  --color-concrete: var(--color-concrete);
+  --color-mist: var(--color-mist);
+  --color-signal: var(--color-signal);
+  --font-display: var(--font-big-shoulders);
+  --font-body: var(--font-inter);
+}
+
+body {
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-family: var(--font-body), Arial, Helvetica, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+}
+
+/* Diagonal wipe divider -- the signature cut between sections */
+.wipe-cut-down {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4vw), 0 100%);
+}
+
+.wipe-cut-up {
+  clip-path: polygon(0 4vw, 100% 0, 100% 100%, 0 100%);
+}
+
+.spray-gradient {
+  background: linear-gradient(115deg, var(--color-water) 0%, var(--color-cyan) 100%);
+}
+
+.spray-gradient-text {
+  background: linear-gradient(115deg, var(--color-water) 0%, var(--color-cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
