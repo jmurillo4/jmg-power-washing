@@ -1,4 +1,5 @@
 import { Phone, Mail } from "lucide-react";
+import { EMAIL, PHONE_DISPLAY, PHONE_HREF } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -17,18 +18,18 @@ export default function Footer() {
 
           <div className="flex flex-col gap-2 text-sm">
             <a
-              href="tel:+15407103607"
+              href={PHONE_HREF}
               className="flex items-center gap-2 hover:text-cyan transition-colors"
             >
               <Phone className="h-4 w-4" />
-              (540) 710-3607
+              {PHONE_DISPLAY}
             </a>
             <a
-              href="mailto:jmgpowerwashingservices@gmail.com"
+              href={`mailto:${EMAIL}`}
               className="flex items-center gap-2 hover:text-cyan transition-colors"
             >
               <Mail className="h-4 w-4" />
-              jmgpowerwashingservices@gmail.com
+              {EMAIL}
             </a>
           </div>
 

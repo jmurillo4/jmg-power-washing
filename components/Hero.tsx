@@ -1,5 +1,6 @@
 import { Shield, Clock, Star } from "lucide-react";
 import HeroCarousel from "./HeroCarousel";
+import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/site";
 
 export default function Hero() {
   return (
@@ -28,10 +29,10 @@ export default function Hero() {
               Get My Free Estimate
             </a>
             <a
-              href="tel:+15407103607"
+              href={PHONE_HREF}
               className="rounded-sm border border-white/30 px-6 py-3 font-semibold hover:bg-white/10 transition-colors"
             >
-              Call (540) 710-3607
+              Call {PHONE_DISPLAY}
             </a>
           </div>
 

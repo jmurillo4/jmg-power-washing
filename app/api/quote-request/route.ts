@@ -1,34 +1,40 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { submitQuoteRequest } from "@/lib/quote-requests";
+import { getClientIp, quoteRequestLimiter } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const { name, phone, email, address, service, notes } = body;
-
-  if (!name || !phone || !address || !service) {
+  const { allowed, retryAfterSeconds } = quoteRequestLimiter(
+    getClientIp(request)
+  );
+  if (!allowed) {
     return NextResponse.json(
-      { error: "Missing required fields." },
-      { status: 400 }
+      { error: "Too many requests. Please try again later or call us." },
+      { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
     );
   }
 
-  const supabase = await createClient();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
 
-  const { error } = await supabase.from("quote_requests").insert({
-    name,
-    phone,
-    email: email || null,
-    address,
-    service,
-    notes: notes || null,
-    status: "new",
-  });
+  if (typeof body !== "object" || body === null) {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
 
-  if (error) {
-    console.error("Supabase insert error:", error);
+  // Honeypot: the "website" field is hidden from people, so only bots fill
+  // it in. Pretend it worked so they don't retry.
+  if ("website" in body && body.website) {
+    return NextResponse.json({ success: true });
+  }
+
+  const result = await submitQuoteRequest(body);
+  if (!result.ok) {
     return NextResponse.json(
-      { error: "Could not save your request. Please call us instead." },
-      { status: 500 }
+      { error: result.error },
+      { status: result.status }
     );
   }
 

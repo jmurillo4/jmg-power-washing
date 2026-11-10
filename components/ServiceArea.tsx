@@ -1,12 +1,5 @@
 import { MapPin } from "lucide-react";
-
-const areas = [
-  "Front Royal",
-  "Winchester",
-  "Strasburg",
-  "Warren County",
-  "Shenandoah County",
-];
+import { PHONE_DISPLAY, PHONE_HREF, SERVICE_AREAS } from "@/lib/site";
 
 export default function ServiceArea() {
   return (
@@ -27,7 +20,7 @@ export default function ServiceArea() {
             </p>
 
             <ul className="mt-6 grid grid-cols-2 gap-y-3 text-ink">
-              {areas.map((area) => (
+              {SERVICE_AREAS.map((area) => (
                 <li key={area} className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-water" />
                   <span className="font-medium">{area}</span>
@@ -51,10 +44,10 @@ export default function ServiceArea() {
                 Not sure if we cover your address?
               </p>
               <a
-                href="tel:+15407103607"
+                href={PHONE_HREF}
                 className="mt-1 inline-block text-sm font-semibold text-cyan hover:underline"
               >
-                Call (540) 710-3607 and ask
+                Call {PHONE_DISPLAY} and ask
               </a>
             </div>
           </div>

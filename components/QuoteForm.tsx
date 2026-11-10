@@ -2,15 +2,7 @@
 
 import { useState, FormEvent } from "react";
 import { Send } from "lucide-react";
-
-const SERVICES = [
-  "House & Siding Washing",
-  "Driveway & Concrete",
-  "Decks, Patios & Fences",
-  "Roof & Gutter Washing",
-  "Commercial Property",
-  "Not Sure / Multiple",
-];
+import { PHONE_DISPLAY, PHONE_HREF, SERVICE_OPTIONS } from "@/lib/site";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -55,8 +47,8 @@ export default function QuoteForm() {
         <p className="mt-2 text-white/90">
           We&apos;ll follow up with your free estimate shortly. Need it
           faster? Call{" "}
-          <a href="tel:+15407103607" className="font-semibold underline">
-            (540) 710-3607
+          <a href={PHONE_HREF} className="font-semibold underline">
+            {PHONE_DISPLAY}
           </a>
           .
         </p>
@@ -67,7 +59,7 @@ export default function QuoteForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid gap-5 rounded-sm border border-mist bg-white p-6 shadow-sm sm:grid-cols-2 sm:p-8"
+      className="relative grid gap-5 rounded-sm border border-mist bg-white p-6 shadow-sm sm:grid-cols-2 sm:p-8"
     >
       <div className="sm:col-span-2">
         <label htmlFor="name" className="text-sm font-semibold text-ink">
@@ -132,7 +124,7 @@ export default function QuoteForm() {
           <option value="" disabled>
             Choose a service...
           </option>
-          {SERVICES.map((s) => (
+          {SERVICE_OPTIONS.map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
@@ -151,6 +143,12 @@ export default function QuoteForm() {
           placeholder="Approximate size, specific problem areas, best time to reach you..."
           className="mt-1 w-full rounded-sm border border-mist bg-mist/40 px-3 py-2 text-ink outline-none focus:border-water focus:bg-white"
         />
+      </div>
+
+      {/* Honeypot: hidden from people, so only bots fill it in. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="website">Website</label>
+        <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
       {status === "error" && (

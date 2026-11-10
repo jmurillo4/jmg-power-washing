@@ -1,37 +1,20 @@
-import { Droplets, Home, Fence, Waves, Building2 } from "lucide-react";
+import {
+  Droplets,
+  Home,
+  Fence,
+  Waves,
+  Building2,
+  type LucideIcon,
+} from "lucide-react";
+import { SERVICES, type ServiceTitle } from "@/lib/site";
 
-const services = [
-  {
-    icon: Home,
-    title: "House & Siding Washing",
-    copy:
-      "Vinyl, brick, stucco, and wood siding lose their shine to mildew and pollen year over year. A soft wash lifts it all off without stripping paint or forcing water behind your siding.",
-  },
-  {
-    icon: Droplets,
-    title: "Driveway & Concrete",
-    copy:
-      "Oil stains, tire marks, and ground-in dirt come off concrete, asphalt, and pavers with the right pressure and the right chemical — restored to an even, bright finish.",
-  },
-  {
-    icon: Fence,
-    title: "Decks, Patios & Fences",
-    copy:
-      "Wood, composite, stone, and vinyl all need a different touch. We clean each surface at the pressure it can actually handle, so nothing gets damaged in the process.",
-  },
-  {
-    icon: Waves,
-    title: "Roof & Gutter Washing",
-    copy:
-      "Those black streaks are algae, not dirt, and pressure alone won't fix them. A low-pressure soft wash clears roofs and gutters safely, without voiding your shingle warranty.",
-  },
-  {
-    icon: Building2,
-    title: "Commercial Properties",
-    copy:
-      "Storefronts, sidewalks, and parking areas make the first impression for your business. We work around your hours to keep the property looking sharp for customers.",
-  },
-];
+const icons: Record<ServiceTitle, LucideIcon> = {
+  "House & Siding Washing": Home,
+  "Driveway & Concrete": Droplets,
+  "Decks, Patios & Fences": Fence,
+  "Roof & Gutter Washing": Waves,
+  "Commercial Properties": Building2,
+};
 
 export default function Services() {
   return (
@@ -50,17 +33,20 @@ export default function Services() {
         </p>
 
         <div className="mt-12 grid gap-px overflow-hidden rounded-sm bg-mist md:grid-cols-2 lg:grid-cols-3">
-          {services.map(({ icon: Icon, title, copy }) => (
-            <div key={title} className="bg-white p-7">
-              <Icon className="h-8 w-8 text-water" strokeWidth={1.75} />
-              <h3 className="font-display mt-4 text-xl font-bold text-ink">
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-concrete">
-                {copy}
-              </p>
-            </div>
-          ))}
+          {SERVICES.map(({ title, copy }) => {
+            const Icon = icons[title];
+            return (
+              <div key={title} className="bg-white p-7">
+                <Icon className="h-8 w-8 text-water" strokeWidth={1.75} />
+                <h3 className="font-display mt-4 text-xl font-bold text-ink">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-concrete">
+                  {copy}
+                </p>
+              </div>
+            );
+          })}
 
           <div className="spray-gradient flex flex-col justify-center p-7 text-white">
             <h3 className="font-display text-xl font-bold">

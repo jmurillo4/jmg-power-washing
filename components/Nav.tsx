@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Phone, Menu, X } from "lucide-react";
-
-const PHONE_DISPLAY = "(540) 710-3607";
-const PHONE_HREF = "tel:+15407103607";
+import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/site";
 
 export default function Nav() {
   const [open, setOpen] = useState(false);

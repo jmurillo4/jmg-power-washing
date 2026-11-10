@@ -17,6 +17,29 @@ deployed on Vercel -- same stack as the other client projects.
   `/api/quote-request`, which writes to a `quote_requests` table in Supabase.
 - **Admin business center** (`/admin`) -- password login via Supabase Auth;
   `/admin/dashboard` lists submitted requests. Protected by `middleware.ts`.
+- **Estimate chat** (`components/ChatWidget.tsx`) -- floating bubble on the
+  homepage. A scripted, chat-styled version of the estimate form (no AI): it
+  asks one question at a time, checks each answer against the same schema the
+  server uses (`lib/quote-schema.ts`), shows a summary to confirm, then posts
+  to `/api/quote-request`. The "preferred timing" answer is saved in
+  `notes`. Edit the questions and wording in the `STEPS` array.
+
+Shared content -- phone, email, services, service area, FAQ -- lives in
+`lib/site.ts`. The components, the form's service dropdown, the chat's
+service buttons, and the server-side validation all read from it, so edit it
+there.
+
+### Spam protection
+
+- Submissions are validated with zod (`lib/quote-schema.ts`): required
+  fields, lengths, phone/email format, and `service` must be one of
+  `SERVICE_OPTIONS`. Bad JSON returns 400.
+- The form and the chat both send a hidden `website` honeypot field;
+  submissions that fill it in are silently dropped.
+- `/api/quote-request` is rate-limited per IP (`lib/rate-limit.ts`), so
+  the form and the chat share one budget. The limiter is in memory, so on Vercel each server instance
+  keeps its own counts -- move it to Upstash Redis or similar if spam gets
+  through.
 
 ## Placeholder content that needs real info from Jose
 
