@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Big_Shoulders } from "next/font/google";
 import "./globals.css";
 
@@ -25,6 +25,15 @@ export const metadata: Metadata = {
       "Veteran-owned, professional pressure washing. Free estimates, guaranteed results.",
     type: "website",
   },
+};
+
+// resizes-content: Android Chrome shrinks the layout when the keyboard opens,
+// so the fixed chat panel stays above it. (iOS ignores this; the chat widget
+// handles iOS itself.)
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

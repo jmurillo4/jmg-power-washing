@@ -1,20 +1,29 @@
 import { createClient } from "@supabase/supabase-js";
-import { quoteRequestSchema } from "@/lib/quote-schema";
+import {
+  fieldErrorsFrom,
+  quoteRequestSchema,
+  type FieldErrors,
+} from "@/lib/quote-schema";
+import { PHONE_DISPLAY } from "@/lib/site";
 
 export { quoteRequestSchema, type QuoteRequestInput } from "@/lib/quote-schema";
 
 export type SubmitResult =
   | { ok: true }
-  | { ok: false; status: 400 | 500; error: string };
+  | { ok: false; status: 400 | 500; error: string; fieldErrors?: FieldErrors };
 
 // Validates and saves a quote request for /api/quote-request.
 export async function submitQuoteRequest(input: unknown): Promise<SubmitResult> {
   const parsed = quoteRequestSchema.safeParse(input);
   if (!parsed.success) {
+    const fieldErrors = fieldErrorsFrom(parsed.error);
     return {
       ok: false,
       status: 400,
-      error: parsed.error.issues[0]?.message ?? "Invalid request.",
+      error:
+        Object.values(fieldErrors)[0] ??
+        "Please check the form and try again.",
+      fieldErrors,
     };
   }
 
@@ -43,7 +52,7 @@ export async function submitQuoteRequest(input: unknown): Promise<SubmitResult> 
     return {
       ok: false,
       status: 500,
-      error: "Could not save your request. Please call us instead.",
+      error: `We couldn't save your request. Please call us at ${PHONE_DISPLAY}.`,
     };
   }
 

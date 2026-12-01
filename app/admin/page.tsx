@@ -19,14 +19,29 @@ export default function AdminLoginPage() {
     const email = String(formData.get("email"));
     const password = String(formData.get("password"));
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) {
-      setError("That email or password does not match.");
+      if (error) {
+        setError(
+          error.code === "email_not_confirmed"
+            ? "This account's email isn't confirmed yet. Check your inbox."
+            : error.code === "invalid_credentials" || error.status === 400
+            ? "Wrong email or password. Please try again."
+            : error.status === 429
+              ? "Too many sign-in attempts. Please wait a minute and try again."
+              : "Couldn't sign in right now. Please try again."
+        );
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Network failure: without this the button stayed on "Signing in..."
+      setError("Couldn't reach the server. Check your connection and try again.");
       setLoading(false);
       return;
     }

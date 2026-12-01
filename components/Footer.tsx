@@ -2,8 +2,10 @@ import { Phone, Mail } from "lucide-react";
 import { EMAIL, PHONE_DISPLAY, PHONE_HREF } from "@/lib/site";
 
 export default function Footer() {
+  // Extra bottom padding keeps the last links clear of the floating chat
+  // bubble (bottom-right, 76px tall with its offset).
   return (
-    <footer className="bg-ink-deep py-12 text-white/70">
+    <footer className="bg-ink-deep pb-28 pt-12 text-white/70">
       <div className="mx-auto max-w-6xl px-5">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div>

@@ -1,3 +1,4 @@
+import { telHref } from "@/lib/phone";
 import { BUSINESS_NAME } from "@/lib/site";
 
 // A row from public.quote_requests, as Supabase's Database Webhook sends it
@@ -40,13 +41,20 @@ function splitTiming(notes: string | null): {
   };
 }
 
-function formatSubmitted(createdAt: string): string {
+// e.g. "Monday, November 30, 2026 at 9:15 PM EST". Always Eastern time,
+// whatever zone the server runs in (UTC on Vercel).
+export function formatSubmitted(createdAt: string): string {
   const date = new Date(createdAt);
   if (Number.isNaN(date.getTime())) return createdAt;
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
-    dateStyle: "full",
-    timeStyle: "short",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(date);
 }
 
@@ -56,15 +64,14 @@ export function newLeadSubject(row: QuoteRequestRow): string {
 
 export function newLeadHtml(row: QuoteRequestRow, dashboardUrl: string): string {
   const { timing, notes } = splitTiming(row.notes);
-  const telHref = `tel:${row.phone.replace(/[^0-9+]/g, "")}`;
   const none = `<span style="color:#94a3b8;">—</span>`;
   const link = (href: string, text: string) =>
     `<a href="${escapeHtml(href)}" style="color:#0369a1;">${escapeHtml(text)}</a>`;
 
   const rows: [string, string][] = [
     ["Name", escapeHtml(row.name)],
-    ["Phone", link(telHref, row.phone)],
-    ["Email", row.email ? link(`mailto:${row.email}`, row.email) : none],
+    ["Phone", link(telHref(row.phone), row.phone)],
+    ["Email", row.email?.trim() ? link(`mailto:${row.email.trim()}`, row.email.trim()) : none],
     ["Address", escapeHtml(row.address)],
     ["Service", escapeHtml(row.service)],
     ["Preferred timing", timing ? escapeHtml(timing) : none],

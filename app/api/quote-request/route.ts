@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { submitQuoteRequest } from "@/lib/quote-requests";
 import { getClientIp, quoteRequestLimiter } from "@/lib/rate-limit";
+import { RATE_LIMITED_MESSAGE } from "@/lib/site";
 
 export async function POST(request: Request) {
   const { allowed, retryAfterSeconds } = quoteRequestLimiter(
@@ -8,7 +9,7 @@ export async function POST(request: Request) {
   );
   if (!allowed) {
     return NextResponse.json(
-      { error: "Too many requests. Please try again later or call us." },
+      { error: RATE_LIMITED_MESSAGE },
       { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
     );
   }
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   const result = await submitQuoteRequest(body);
   if (!result.ok) {
     return NextResponse.json(
-      { error: result.error },
+      { error: result.error, fieldErrors: result.fieldErrors },
       { status: result.status }
     );
   }

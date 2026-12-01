@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState, FormEvent, type ReactNode } from "react";
 import { MessageCircle, Phone, Send, X } from "lucide-react";
 import { quoteRequestSchema } from "@/lib/quote-schema";
-import { PHONE_DISPLAY, PHONE_HREF, SERVICE_OPTIONS } from "@/lib/site";
+import {
+  PHONE_DISPLAY,
+  PHONE_HREF,
+  RATE_LIMITED_MESSAGE,
+  SERVICE_OPTIONS,
+} from "@/lib/site";
 
 // A scripted, chat-styled version of the estimate form. Each answer is
 // checked against the same schema /api/quote-request uses.
@@ -72,9 +77,39 @@ const TYPING_DELAY_MS = 600;
 type Stage = number | "summary" | "sending" | "done" | "error";
 type Message = { from: "bot" | "user"; text: string };
 
-function validate(field: Field, value: string) {
-  if (field === "timing") return TIMING_OPTIONS.includes(value);
-  return quoteRequestSchema.shape[field].safeParse(value).success;
+// Typing one of these into an optional question counts as skipping it.
+const SKIP_WORDS = ["skip", "no", "none", "n/a", "na", "nope"];
+
+// Returns the value to store (normalized, e.g. phone -> "(540) 555-1234"),
+// "" for a skipped optional answer, or null if the answer isn't valid.
+function validate(step: Step, value: string): string | null {
+  if (step.optional && (!value || SKIP_WORDS.includes(value.toLowerCase()))) {
+    return "";
+  }
+  if (step.field === "timing") return TIMING_OPTIONS.includes(value) ? value : null;
+  const parsed = quoteRequestSchema.shape[step.field].safeParse(value);
+  return parsed.success ? (parsed.data ?? "") : null;
+}
+
+// Lifts the panel above the on-screen keyboard. iOS Safari keeps fixed
+// elements anchored to the layout viewport, which the keyboard covers, so
+// measure how much of it the visual viewport has lost at the bottom.
+function useKeyboardInset(active: boolean) {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return;
+    const update = () =>
+      setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [active]);
+  // Small differences are browser chrome, not a keyboard.
+  return active && inset > 80 ? inset : 0;
 }
 
 function toPayload(a: Answers, website: string) {
@@ -101,6 +136,9 @@ export default function ChatWidget() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
+  // Set synchronously so a double tap can't send the request twice.
+  const sendingRef = useRef(false);
+  const keyboardInset = useKeyboardInset(open);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -127,13 +165,17 @@ export default function ChatWidget() {
   function start() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    sendingRef.current = false;
     setMessages([]);
     setAnswers({});
+    setStage(0);
     botSay([GREETING, STEPS[0].ask({})], 0);
   }
 
   function toggle() {
-    if (!open && messages.length === 0) start();
+    // Reopening keeps an unfinished conversation, but a submitted one
+    // starts fresh.
+    if (!open && (messages.length === 0 || stage === "done")) start();
     setOpen((v) => !v);
   }
 
@@ -141,14 +183,15 @@ export default function ChatWidget() {
     if (typeof stage !== "number" || typing) return;
     const step = STEPS[stage];
     const value = raw.trim();
-    setMessages((m) => [...m, { from: "user", text: value || "Skip" }]);
+    const saved = validate(step, value);
+    setMessages((m) => [...m, { from: "user", text: saved === "" ? "Skip" : value }]);
 
-    if (!validate(step.field, value)) {
+    if (saved === null) {
       botSay([step.retry ?? "Please pick one of the options."], stage);
       return;
     }
 
-    const next = { ...answers, [step.field]: value };
+    const next = { ...answers, [step.field]: saved };
     setAnswers(next);
     if (stage + 1 < STEPS.length) {
       botSay([STEPS[stage + 1].ask(next)], stage + 1);
@@ -167,6 +210,8 @@ export default function ChatWidget() {
   }
 
   async function submit(label: string) {
+    if (sendingRef.current || stage === "sending" || stage === "done") return;
+    sendingRef.current = true;
     setMessages((m) => [...m, { from: "user", text: label }]);
     setStage("sending");
     try {
@@ -176,8 +221,9 @@ export default function ChatWidget() {
         body: JSON.stringify(toPayload(answers, honeypotRef.current?.value ?? "")),
       });
       if (!res.ok) {
+        if (res.status === 429) throw new Error(RATE_LIMITED_MESSAGE);
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Something went wrong.");
+        throw new Error(body.error || `Please try again, or call us at ${PHONE_DISPLAY}.`);
       }
       botSay(
         [
@@ -187,8 +233,14 @@ export default function ChatWidget() {
         "done"
       );
     } catch (err) {
-      const reason = err instanceof Error ? err.message : "Something went wrong.";
+      // A TypeError is a network failure; its message isn't for customers.
+      const reason =
+        err instanceof Error && !(err instanceof TypeError)
+          ? err.message
+          : `Please check your connection and try again, or call us at ${PHONE_DISPLAY}.`;
       botSay([`Sorry, that didn't go through. ${reason}`], "error");
+    } finally {
+      sendingRef.current = false;
     }
   }
 
@@ -201,6 +253,14 @@ export default function ChatWidget() {
           role="dialog"
           aria-label="Free estimate chat"
           className="fixed bottom-24 right-4 z-50 flex h-[min(34rem,calc(100dvh-8rem))] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-sm border border-mist bg-white shadow-2xl sm:right-5"
+          style={
+            keyboardInset
+              ? {
+                  bottom: keyboardInset + 8,
+                  height: `min(34rem, ${window.innerHeight - keyboardInset - 16}px)`,
+                }
+              : undefined
+          }
         >
           <div className="flex items-center justify-between bg-ink px-4 py-3 text-white">
             <div>
@@ -211,7 +271,7 @@ export default function ChatWidget() {
             </div>
             <a
               href={PHONE_HREF}
-              className="flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-cyan transition-colors"
+              className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-xs font-medium text-white/80 hover:text-cyan transition-colors"
             >
               <Phone className="h-3.5 w-3.5" />
               {PHONE_DISPLAY}
@@ -276,13 +336,15 @@ export default function ChatWidget() {
                   autoComplete="off"
                   maxLength={2000}
                   placeholder="Type your answer..."
-                  className="min-w-0 flex-1 rounded-sm border border-mist bg-mist/40 px-3 py-2 text-sm text-ink outline-none focus:border-water focus:bg-white"
+                  inputMode={step.inputType === "tel" ? "tel" : undefined}
+                  enterKeyHint="send"
+                  className="min-h-11 min-w-0 flex-1 rounded-sm border border-mist bg-mist/40 px-3 py-2 text-base text-ink outline-none focus:border-water focus:bg-white sm:text-sm"
                 />
                 {step.optional && (
                   <button
                     type="button"
                     onClick={() => answer("")}
-                    className="rounded-sm border border-mist px-3 text-sm font-medium text-concrete hover:bg-mist transition-colors"
+                    className="min-h-11 rounded-sm border border-mist px-3 text-sm font-medium text-concrete hover:bg-mist transition-colors"
                   >
                     Skip
                   </button>
@@ -290,33 +352,36 @@ export default function ChatWidget() {
                 <button
                   type="submit"
                   aria-label="Send"
-                  className="spray-gradient flex items-center justify-center rounded-sm px-3 text-white hover:opacity-90 transition-opacity"
+                  className="spray-gradient flex min-h-11 min-w-11 items-center justify-center rounded-sm px-3 text-white hover:opacity-90 transition-opacity"
                 >
                   <Send className="h-4 w-4" />
                 </button>
               </form>
             )}
 
-            {!typing && (stage === "summary" || stage === "error") && (
+            {!typing && (stage === "summary" || stage === "error" || stage === "sending") && (
               <div className="flex gap-2">
                 <ChoiceButton
                   primary
+                  disabled={stage === "sending"}
                   onClick={() => submit(stage === "error" ? "Try again" : "Looks good")}
                 >
-                  {stage === "error" ? "Try again" : "Looks good"}
+                  {stage === "sending"
+                    ? "Sending..."
+                    : stage === "error"
+                      ? "Try again"
+                      : "Looks good"}
                 </ChoiceButton>
-                <ChoiceButton onClick={start}>Start over</ChoiceButton>
+                <ChoiceButton disabled={stage === "sending"} onClick={start}>
+                  Start over
+                </ChoiceButton>
               </div>
-            )}
-
-            {stage === "sending" && (
-              <p className="py-2 text-center text-xs text-concrete">Sending...</p>
             )}
 
             {!typing && stage === "done" && (
               <a
                 href={PHONE_HREF}
-                className="spray-gradient flex items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+                className="spray-gradient flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
               >
                 <Phone className="h-4 w-4" />
                 Call {PHONE_DISPLAY}
@@ -371,17 +436,20 @@ function Bubble({ from, children }: { from: Message["from"]; children: ReactNode
 function ChoiceButton({
   onClick,
   primary,
+  disabled,
   children,
 }: {
   onClick: () => void;
   primary?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-sm px-3 py-1.5 text-sm font-semibold transition-colors ${
+      disabled={disabled}
+      className={`min-h-11 rounded-sm px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
         primary
           ? "spray-gradient text-white hover:opacity-90"
           : "border border-water/40 text-water hover:bg-mist"

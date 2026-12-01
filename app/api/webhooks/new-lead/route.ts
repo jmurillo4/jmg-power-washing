@@ -68,12 +68,16 @@ export async function POST(request: Request) {
   }
 
   const dashboardUrl = new URL("/admin/dashboard", request.url).toString();
+  // No customer email (null, or a blank row edited by hand): leave Reply-To
+  // off entirely rather than send an empty or invalid address to Resend.
+  const replyTo =
+    typeof row.email === "string" && row.email.trim() ? row.email.trim() : null;
 
   try {
     const { error } = await new Resend(apiKey).emails.send({
       from: FROM,
       to,
-      replyTo: row.email ?? undefined,
+      ...(replyTo ? { replyTo } : {}),
       subject: newLeadSubject(row),
       html: newLeadHtml(row, dashboardUrl),
     });

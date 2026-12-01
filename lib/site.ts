@@ -7,6 +7,9 @@ export const BUSINESS_NAME = "JMG Power Washing Services";
 export const PHONE_DISPLAY = "(540) 710-3607";
 export const PHONE_HREF = "tel:+15407103607";
 
+// Shown by the estimate form and chat when /api/quote-request returns 429.
+export const RATE_LIMITED_MESSAGE = `Too many requests, please call us at ${PHONE_DISPLAY}.`;
+
 export const EMAIL = "jmgpowerwashingservices@gmail.com";
 
 export const SERVICES = [
