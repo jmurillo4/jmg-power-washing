@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
+// Optimistic gate for the dashboard (Next 16 renamed middleware to proxy).
+// app/admin/dashboard/page.tsx re-checks the session itself.
+
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

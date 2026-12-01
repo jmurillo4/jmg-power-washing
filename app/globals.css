@@ -23,6 +23,12 @@
   --font-body: var(--font-inter);
 }
 
+html {
+  /* Anchor links (#services, #estimate...) land below the sticky nav
+     instead of under it. */
+  scroll-padding-top: 4.5rem;
+}
+
 body {
   background: var(--color-white);
   color: var(--color-ink);

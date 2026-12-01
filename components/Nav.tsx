@@ -54,8 +54,10 @@ export default function Nav() {
         </nav>
 
         <button
+          type="button"
           aria-label="Toggle menu"
-          className="md:hidden"
+          aria-expanded={open}
+          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center md:hidden"
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
